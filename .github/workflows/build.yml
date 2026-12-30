@@ -1,0 +1,51 @@
+name: Build FolterClient Mod
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Gradle 8.12
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
+
+      - name: Unpack project sources
+        run: unzip -q folter-client-source.zip -d project
+
+      - name: Build remapped Fabric mod
+        working-directory: project
+        run: gradle clean build --no-daemon --stacktrace
+
+      - name: Verify mod artifact
+        working-directory: project
+        run: |
+          test -f build/libs/folter-client-0.2.0.jar
+          jar tf build/libs/folter-client-0.2.0.jar | grep -q '^fabric.mod.json$'
+          jar tf build/libs/folter-client-0.2.0.jar | grep -q '^ru/folter/client/FolterClient.class$'
+          sha256sum build/libs/folter-client-0.2.0.jar
+
+      - name: Upload single mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: FolterClient-1.21.4-Fabric
+          path: project/build/libs/folter-client-0.2.0.jar
+          if-no-files-found: error
+          retention-days: 30
