@@ -27,8 +27,11 @@ jobs:
         with:
           gradle-version: '8.12'
 
-      - name: Unpack project sources
-        run: unzip -q folter-client-source.zip -d project
+      - name: Assemble source archive
+        run: |
+          cat .build/folter-source-part-*.b64 | base64 --decode > folter-client-source.tar.gz
+          mkdir project
+          tar -xzf folter-client-source.tar.gz -C project
 
       - name: Build remapped Fabric mod
         working-directory: project
